@@ -108,9 +108,6 @@ questions and the desks' answers were written for this course.
 
 ## Homework 5 solution
 
-
-## Homework 5 solution
-
 ### 1. Self-Improving Analyst Design
 
 ```mermaid
