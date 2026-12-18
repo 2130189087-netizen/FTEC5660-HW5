@@ -108,4 +108,171 @@ questions and the desks' answers were written for this course.
 
 ## Homework 5 solution
 
-(Write your report here: see the handout.)
+
+## Homework 5 solution
+
+### 1. Self-Improving Analyst Design
+
+```mermaid
+flowchart TD
+    A[Initial Instructions] --> B[Initial Check Score]
+    B --> C[Evaluate Learning Set]
+    C --> D{Any Mistakes?}
+    D -->|Yes| E[Select Diverse Mistakes]
+    E --> F[Optimizer LLM]
+    F --> G[Generate New Instructions]
+    G --> H[Evaluate Check Set]
+    H --> I{Accuracy Improved?}
+    I -->|Yes| J[Keep New Instructions]
+    I -->|No| K[Keep Previous Instructions]
+    J --> L{Five Rounds Completed?}
+    K --> L
+    L -->|No| C
+    L -->|Yes| M[Final Test Evaluation]
+    D -->|No| M
+```
+
+My self-improving analyst is based on the
+keep-if-better method introduced in Tutorial 11.
+
+The analyst first answers questions from the learning
+set using the initial instructions. The incorrect
+answers are grouped according to question type, and
+up to three mistakes are randomly selected from each
+group.
+
+The optimizer LLM receives the current instructions
+and the selected mistakes. Its prompt asks it to
+identify general calculation rules from the financial
+reports and correct answers, while preserving useful
+existing rules.
+
+The revised instructions are evaluated on the check
+set. They are kept only when the check accuracy is
+higher than the previous best accuracy. Otherwise,
+the previous instructions are retained.
+
+The process runs for a maximum of five rounds and
+stops earlier if there are no learning mistakes.
+The analyst uses the provided answer() function to
+return a numerical answer in JSON format.
+
+### 2. Experimental Results
+
+![Accuracy Across Optimization Rounds](accuracy_chart.png)
+
+| Round | Check Accuracy | Best Accuracy | Decision |
+| --- | ---: | ---: | --- |
+| Initial | 56% | 56% | Initial |
+| 1 | 88% | 88% | Kept |
+| 2 | 76% | 88% | Rejected |
+| 3 | 75% | 88% | Rejected |
+| 4 | 67% | 88% | Rejected |
+| 5 | 100% | 100% | Kept |
+
+| Metric | Result |
+| --- | --- |
+| Initial test accuracy | 54% |
+| Final test accuracy | 100% |
+| Test accuracy improvement | 46 percentage points |
+| Optimization rounds | 5 |
+| Model calls in improve() | 1,005 |
+| Total running time | 3.5 minutes |
+
+The initial check accuracy was 56%. After the first
+optimization round, the accuracy increased to 88%.
+
+The candidate instructions in rounds 2, 3 and 4
+performed worse than the best instructions. Therefore,
+they were rejected, and the best accuracy remained
+at 88%.
+
+In round 5, the optimizer generated better
+instructions and achieved 100% check accuracy.
+The final test accuracy was also 100%, compared
+with the initial test accuracy of 54%.
+
+These results show the importance of the
+keep-if-better strategy. An instruction rewrite
+does not always produce an improvement, so each
+candidate must be evaluated before it is accepted.
+
+### 3. Analysis of Learned Instructions
+
+The final learned instructions are available in
+[best_instructions.txt](best_instructions.txt).
+
+The optimizer identified several calculation
+conventions used by Harbour Equity Research.
+
+| Question Type | Learned Convention |
+| --- | --- |
+| Change | Percentage change relative to the absolute beginning value |
+| Growth | Compound annual growth rate for suitable multi-year periods |
+| Share | Percentage-point difference between two ratios |
+| By how much | Absolute amount in the original table units, with a positive magnitude for a stated decrease |
+
+The optimizer also learned to preserve the original
+units, use the correct financial statement values,
+and avoid rounding during intermediate calculations.
+
+One important improvement was the distinction
+between percentage change and absolute change.
+The final instructions clearly distinguish a
+general "change" question from a "by how much"
+question.
+
+Average and ordinary ratio questions were answered
+correctly without additional explicit rules.
+
+Although the final instructions achieved 100%
+accuracy on the public test set, the instruction to
+round only the final answer could be more precise
+about retaining sufficient decimal places.
+
+The CAGR rule also does not fully specify how to
+handle zero or negative beginning values. These
+remain possible limitations on unseen questions.
+
+### 4. Remaining Error Analysis
+
+The final analyst answered all 100 test questions
+correctly. Therefore, there are no incorrect
+predictions in the final results.csv file.
+
+However, some candidate instructions produced
+during optimization performed poorly.
+
+For example, the instructions generated in round 4
+achieved only 67% check accuracy, compared with
+the previous best accuracy of 88%.
+
+The rejected instructions did not clearly state
+that a general "change" question should use
+percentage change. They also described decreases
+using signed differences rather than the positive
+decrease magnitude specified in the final instructions.
+
+These differences may have contributed to the
+lower accuracy, although the individual check-set
+errors were not saved.
+
+An example of a small numerical difference in the
+final test results is question T011.
+
+- Question: What was the growth in United States
+  from 2017 to 2019?
+- Model answer: 21.5692
+- Correct answer: 21.5661
+- Absolute difference: 0.0031
+
+This answer was still marked as correct because
+the difference was within the allowed tolerance.
+
+This example shows that numerical precision remains
+important even when the overall accuracy is 100%.
+
+The current results show that the analyst learned
+the public desk's conventions successfully, but
+further evaluation on an unseen desk is needed to
+assess its generalization ability.
